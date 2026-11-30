@@ -15,3 +15,9 @@ env/
 .DS_Store
 Thumbs.db
 
+# Datasets and figures
+blue_silicagel/
+orange_silicagel/
+test_images/
+figures/
+
