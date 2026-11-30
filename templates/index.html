@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Silica Gel Phase & Color Detector</title>
+    <title>Automated Remote Transformer Breather Monitoring Framework</title>
+    
+    <!-- PWA Meta -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0d1527">
+    
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -11,8 +17,18 @@
 </head>
 <body>
     <div class="container">
+        <!-- Minimal Model Switcher (Supports URL ?model=v1 or ?model=v2) -->
+        <div class="model-switch-bar">
+            <button type="button" class="btn-model-pill {% if active_model == 'v1' %}active{% endif %}" id="btn-model-v1" data-model="v1">
+                <span>⚡ Model v1 (ResNet-50)</span>
+            </button>
+            <button type="button" class="btn-model-pill {% if active_model == 'v2' %}active{% endif %}" id="btn-model-v2" data-model="v2">
+                <span>🔬 Model v2 (Tri-Hybrid)</span>
+            </button>
+        </div>
+
         <header class="header">
-            <h1>Silica Gel Phase Detector</h1>
+            <h1>Automated Remote Transformer Breather Monitoring Framework</h1>
             <p>Upload a photo to detect gel type, current saturation phase, and color</p>
         </header>
 
@@ -35,7 +51,7 @@
         <!-- Loading Spinner -->
         <div class="loading-box hidden" id="loading-box">
             <div class="spinner"></div>
-            <span>Analyzing photo...</span>
+            <span id="loading-text">Analyzing photo...</span>
         </div>
 
         <!-- Output Box -->
@@ -59,6 +75,52 @@
                         <span class="color-circle" id="val-color-circle"></span>
                         <span class="value" id="val-color-name">--</span>
                     </div>
+                </div>
+            </div>
+
+            <!-- Optional Collapsible Zonal Diagnostics & Telemetry -->
+            <div class="zonal-expand-wrap">
+                <button type="button" class="btn-toggle-diagnostics" id="btn-toggle-diagnostics">
+                    <span id="diag-toggle-text">⚡ View Zonal Gradient & Diagnostics</span>
+                    <span class="toggle-arrow" id="diag-toggle-arrow">▾</span>
+                </button>
+            </div>
+
+            <div class="diagnostics-panel hidden" id="diagnostics-panel">
+                <div class="diag-model-strip">
+                    <span class="diag-badge" id="res-model-badge">Model v1</span>
+                    <span class="diag-meta" id="res-model-meta">ResNet-50 + Physics Priors (24.56M params, ~34 ms)</span>
+                </div>
+
+                <div class="diag-zones-grid">
+                    <div class="diag-zone-card">
+                        <span class="diag-zone-title">Top (Inlet Front)</span>
+                        <span class="diag-zone-status" id="zone-top-state">--</span>
+                    </div>
+                    <div class="diag-zone-card">
+                        <span class="diag-zone-title">Middle (Transition)</span>
+                        <span class="diag-zone-status" id="zone-mid-state">--</span>
+                    </div>
+                    <div class="diag-zone-card">
+                        <span class="diag-zone-title">Bottom (Inlet Port)</span>
+                        <span class="diag-zone-status" id="zone-bot-state">--</span>
+                    </div>
+                </div>
+
+                <div class="diag-sat-bar-wrap">
+                    <div class="diag-sat-label">
+                        <span>Breather Column Saturation:</span>
+                        <strong id="val-saturation-pct">0%</strong>
+                    </div>
+                    <div class="diag-bar-track">
+                        <div class="diag-bar-fill" id="val-saturation-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="diag-recommendation" id="recommendation-box">
+                    <h4 id="rec-title">Status:</h4>
+                    <p id="rec-desc">--</p>
+                    <p class="rec-action-line" id="rec-action">--</p>
                 </div>
             </div>
         </div>

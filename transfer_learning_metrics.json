@@ -1,0 +1,41 @@
+{
+  "ResNet-50 (Ours)": {
+    "accuracy": 98.33,
+    "precision": 98.48,
+    "recall": 98.33,
+    "f1_score": 98.33,
+    "mean_latency_ms": 34.17,
+    "params_m": 24.56,
+    "size_mb": 93.69
+  },
+  "MobileNetV2": {
+    "accuracy": 98.33,
+    "precision": 98.48,
+    "recall": 98.33,
+    "f1_score": 98.33,
+    "mean_latency_ms": 21.19,
+    "params_m": 2.23,
+    "size_mb": 8.51
+  },
+  "EfficientNet-B0": {
+    "accuracy": 98.33,
+    "precision": 98.48,
+    "recall": 98.33,
+    "f1_score": 98.33,
+    "mean_latency_ms": 39.66,
+    "params_m": 4.02,
+    "size_mb": 15.32
+  },
+  "roc_auc": {
+    "micro_auc": 0.9997,
+    "macro_auc": 0.999,
+    "per_class_auc": {
+      "Blue - Fresh/Dry": 1.0,
+      "Blue - Semi-Sat": 1.0,
+      "Blue - Saturated": 1.0,
+      "Orange - Fresh/Dry": 1.0,
+      "Orange - Semi-Sat": 0.998,
+      "Orange - Saturated": 0.992
+    }
+  }
+}

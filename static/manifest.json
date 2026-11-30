@@ -1,0 +1,25 @@
+{
+  "name": "Automated Remote Transformer Breather Monitoring Framework",
+  "short_name": "BreatherMonitor",
+  "description": "AI-Powered Transformer Breather Desiccant Inspector & Moisture Saturation Analyzer",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

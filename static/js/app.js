@@ -1,8 +1,21 @@
 /**
  * Silica Gel Phase & Color Detector - Frontend Controller
+ * Matches exact UI layout:
+ * - Centered preview box with "✕ Change Photo"
+ * - Clean "Detection Result" card:
+ *     1. Gel Type (e.g. Blue Silica Gel)
+ *     2. Current Phase (e.g. Semi Saturated badge)
+ *     3. Current Colour (circle swatch + Purple/Violet/Mauve (#a0939c))
+ * - Seamless URL & Pill model switching (?model=v1 or ?model=v2)
+ * - Optional collapsible diagnostics panel
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Model Selection Elements
+    const btnModelV1 = document.getElementById('btn-model-v1');
+    const btnModelV2 = document.getElementById('btn-model-v2');
+
+    // Upload & Preview Elements
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('file-input');
     const uploadPrompt = document.getElementById('upload-prompt');
@@ -10,7 +23,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewImg = document.getElementById('preview-img');
     const btnClear = document.getElementById('btn-clear');
     
+    // Result Elements
     const loadingBox = document.getElementById('loading-box');
+    const loadingText = document.getElementById('loading-text');
     const resultCard = document.getElementById('result-card');
     
     const valGelType = document.getElementById('val-gel-type');
@@ -18,7 +33,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const valColorCircle = document.getElementById('val-color-circle');
     const valColorName = document.getElementById('val-color-name');
 
-    // Click dropzone to open file dialog
+    // Optional Diagnostics Elements
+    const btnToggleDiag = document.getElementById('btn-toggle-diagnostics');
+    const diagPanel = document.getElementById('diagnostics-panel');
+    const diagArrow = document.getElementById('diag-toggle-arrow');
+    const resModelBadge = document.getElementById('res-model-badge');
+    const resModelMeta = document.getElementById('res-model-meta');
+    const zoneTopState = document.getElementById('zone-top-state');
+    const zoneMidState = document.getElementById('zone-mid-state');
+    const zoneBotState = document.getElementById('zone-bot-state');
+    const valSatPct = document.getElementById('val-saturation-pct');
+    const valSatFill = document.getElementById('val-saturation-fill');
+    const recTitle = document.getElementById('rec-title');
+    const recDesc = document.getElementById('rec-desc');
+    const recAction = document.getElementById('rec-action');
+
+    // State
+    let currentModelVersion = 'v1';
+    let currentFile = null;
+
+    // -------------------------------------------------------------------------
+    // 1. Model Selection Controller (?model=v1 or ?model=v2)
+    // -------------------------------------------------------------------------
+    function detectInitialModel() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const modelQuery = urlParams.get('model');
+        const pathname = window.location.pathname.toLowerCase();
+
+        if (modelQuery === 'v2' || pathname === '/v2') {
+            return 'v2';
+        }
+        return 'v1';
+    }
+
+    function setModelVersion(version, triggerReanalysis = true) {
+        currentModelVersion = version === 'v2' ? 'v2' : 'v1';
+
+        if (btnModelV1 && btnModelV2) {
+            btnModelV1.classList.toggle('active', currentModelVersion === 'v1');
+            btnModelV2.classList.toggle('active', currentModelVersion === 'v2');
+        }
+
+        // Update URL query string without reloading page
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('model', currentModelVersion);
+        window.history.replaceState({ model: currentModelVersion }, '', newUrl.toString());
+
+        // Re-analyze current file if loaded
+        if (triggerReanalysis && currentFile) {
+            analyzePhoto(currentFile);
+        }
+    }
+
+    currentModelVersion = detectInitialModel();
+    setModelVersion(currentModelVersion, false);
+
+    if (btnModelV1) {
+        btnModelV1.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentModelVersion !== 'v1') setModelVersion('v1', true);
+        });
+    }
+
+    if (btnModelV2) {
+        btnModelV2.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentModelVersion !== 'v2') setModelVersion('v2', true);
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Upload & Click Handlers
+    // -------------------------------------------------------------------------
     dropzone.addEventListener('click', (e) => {
         if (e.target !== btnClear && !previewBox.contains(e.target)) {
             fileInput.click();
@@ -77,28 +163,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        currentFile = file;
         const reader = new FileReader();
         reader.onload = (e) => {
-            // Show preview
             previewImg.src = e.target.result;
             uploadPrompt.classList.add('hidden');
             previewBox.classList.remove('hidden');
 
-            // Automatically analyze
             analyzePhoto(file);
         };
         reader.readAsDataURL(file);
     }
 
+    // -------------------------------------------------------------------------
+    // 3. API Communication
+    // -------------------------------------------------------------------------
     async function analyzePhoto(file) {
         loadingBox.classList.remove('hidden');
         resultCard.classList.add('hidden');
 
+        if (loadingText) {
+            loadingText.textContent = currentModelVersion === 'v2'
+                ? 'Running Model v2 (Tri-Hybrid Ensemble)...'
+                : 'Analyzing photo...';
+        }
+
         try {
             const formData = new FormData();
             formData.append('file', file);
+            formData.append('model_version', currentModelVersion);
 
-            const res = await fetch('/api/predict', {
+            const res = await fetch(`/api/predict?model=${currentModelVersion}`, {
                 method: 'POST',
                 body: formData
             });
@@ -117,6 +212,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // 4. Result Rendering (Exact match to screenshot)
+    // -------------------------------------------------------------------------
     function renderOutput(result) {
         resultCard.classList.remove('hidden');
 
@@ -126,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Current Phase (Unsaturated / Semi Saturated / Saturated)
         let phaseClean = 'Unsaturated';
         let phaseClass = 'phase-unsaturated';
-        const condLower = result.condition.toLowerCase();
+        const condLower = (result.condition || '').toLowerCase();
 
         if (condLower.includes('semi')) {
             phaseClean = 'Semi Saturated';
@@ -142,17 +240,47 @@ document.addEventListener('DOMContentLoaded', () => {
         valPhase.textContent = phaseClean;
         valPhase.className = `value phase-badge ${phaseClass}`;
 
-        // 3. Current Colour
-        const hex = result.dominant_color.hex;
+        // 3. Current Colour: circle swatch + Purple/Violet/Mauve (#a0939c)
+        const hex = result.dominant_color?.hex || '#ffffff';
         valColorCircle.style.backgroundColor = hex;
 
-        // Friendly color descriptor based on Gel and Phase
         let colorDesc = result.characteristic_color || '';
         valColorName.textContent = `${colorDesc} (${hex})`;
+
+        // 4. Update Collapsible Diagnostics (if inspected)
+        const meta = result.model_telemetry || {};
+        if (resModelBadge) resModelBadge.textContent = meta.short_name || `Model ${result.model_version?.toUpperCase()}`;
+        if (resModelMeta) resModelMeta.textContent = `${meta.parameters || ''} • ${meta.latency || ''}`;
+
+        if (result.zonal_analysis && result.zonal_analysis.zones) {
+            const zones = result.zonal_analysis.zones;
+            if (zones[0] && zoneTopState) zoneTopState.textContent = zones[0].condition;
+            if (zones[1] && zoneMidState) zoneMidState.textContent = zones[1].condition;
+            if (zones[2] && zoneBotState) zoneBotState.textContent = zones[2].condition;
+
+            const satPct = result.zonal_analysis.verdict?.saturation_pct || 0;
+            if (valSatPct) valSatPct.textContent = `${satPct}%`;
+            if (valSatFill) valSatFill.style.width = `${satPct}%`;
+        }
+
+        if (result.recommendation) {
+            if (recTitle) recTitle.textContent = result.recommendation.status_title || 'Status:';
+            if (recDesc) recDesc.textContent = result.recommendation.description || '';
+            if (recAction) recAction.textContent = result.recommendation.action ? `Action: ${result.recommendation.action}` : '';
+        }
+    }
+
+    // Toggle Collapsible Diagnostics
+    if (btnToggleDiag && diagPanel) {
+        btnToggleDiag.addEventListener('click', () => {
+            const isHidden = diagPanel.classList.toggle('hidden');
+            if (diagArrow) diagArrow.classList.toggle('open', !isHidden);
+        });
     }
 
     function resetUI() {
         fileInput.value = '';
+        currentFile = null;
         previewImg.src = '';
         uploadPrompt.classList.remove('hidden');
         previewBox.classList.add('hidden');
