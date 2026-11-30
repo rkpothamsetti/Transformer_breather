@@ -26,17 +26,26 @@ from predict import (
     CLASS_DEFS
 )
 
-# -------------------------------------------------------------------------
-# INITIALIZE MODELS ON COMPUTE DEVICE (GPU if available, else CPU)
-# -------------------------------------------------------------------------
-DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-print(f"Loading models on {DEVICE} for Gradio Interface...")
+try:
+    import spaces
+except ImportError:
+    class spaces:
+        @staticmethod
+        def GPU(func=None, **kwargs):
+            if func is None:
+                return lambda f: f
+            return func
 
-MODEL_V1, _ = load_model(version='v1', device=DEVICE)
-MODEL_V2, _ = load_model(version='v2', device=DEVICE)
+# -------------------------------------------------------------------------
+# INITIALIZE MODELS ON COMPUTE DEVICE (ZeroGPU assigns CUDA dynamically)
+# -------------------------------------------------------------------------
+print("Loading models into memory (CPU base placement for ZeroGPU)...")
+MODEL_V1, _ = load_model(version='v1', device='cpu')
+MODEL_V2, _ = load_model(version='v2', device='cpu')
 print("Both models loaded successfully into memory!")
 
 
+@spaces.GPU
 def diagnose_breather(image, model_choice):
     if image is None:
         return (
@@ -58,11 +67,14 @@ def diagnose_breather(image, model_choice):
         active_version = "v1"
         meta = MODEL_METADATA["v1"]
 
+    compute_device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    active_model = active_model.to(compute_device)
+
     # 2. Run prediction pipeline
     result = predict_silica_gel(
         image,
         model=active_model,
-        device=DEVICE,
+        device=compute_device,
         show_plot=False,
         model_version=active_version
     )
@@ -71,7 +83,7 @@ def diagnose_breather(image, model_choice):
     zonal = analyze_breather_zones(
         image,
         model=active_model,
-        device=DEVICE,
+        device=compute_device,
         crop_bbox=result["roi_bbox"],
         model_version=active_version
     )
